@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Shift</title><meta name="description" content="Compare local times across cities and find a good hour to meet.">
+<link rel="icon" href="../../icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2ff;font:1.05rem/1.5 Arial,sans-serif;color:#18214e}main{margin:auto;width:min(92%,1030px);padding:32px 0}a{color:inherit}
+h1{font-size:clamp(3.5rem,7vw,5rem);margin:42px 0 0;letter-spacing:-.075em;line-height:1}
+#zones{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:38px 0}
+article{min-width:0;padding:25px;border:2px solid #18214e;border-radius:20px;background:#fff9df;box-shadow:4px 4px #18214e}
+.night{background:#364590;color:white}time{font-size:clamp(2rem,5.4vw,3.6rem);font-weight:700;letter-spacing:-.06em;font-variant-numeric:tabular-nums;display:block;margin:23px 0 0}
+select,button,input{font:inherit;cursor:pointer;accent-color:#364590}select,button{border:1px solid currentColor;color:inherit;border-radius:9px;padding:10px;background:transparent}
+select{width:100%;font-size:1rem}option{background:white;color:#18214e}button{background:#18214e;color:white;padding:10px 20px}
+.row{display:flex;align-items:center;justify-content:space-between}input{width:100%;margin:22px 0}
+@media(max-width:750px){#zones{grid-template-columns:1fr;gap:12px;margin:20px 0}article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 18px;padding:15px}time{margin:0}h1{margin-top:24px}small{grid-column:1/-1}}
+</style></head>
+<body><main><a href="../../">lwadev / Projects</a>
+<h1>Time Shift</h1><p>Choose three locations. Move the slider to compare the same moment in each one.</p>
+<section id="zones" aria-label="World clocks"></section>
+<div class="row"><label for="offset" id="label">Now</label><button type="button" id="reset">Back to now</button></div>
+<input type="range" id="offset" min="-1440" max="1440" step="15" value="0">
+<div class="row"><span>24 hours earlier</span><span>24 hours later</span></div></main>
+<script>
+const local=Intl.DateTimeFormat().resolvedOptions().timeZone
+const locations=[...new Set([local,'UTC','Asia/Beirut',...(Intl.supportedValuesOf?.('timeZone')||['Europe/London','Asia/Tokyo','America/New_York','Europe/Paris'])])].sort()
+const offset=document.querySelector('#offset')
+const clocks=[local,...['Europe/London','America/New_York','Asia/Tokyo'].filter(z=>z!==local).slice(0,2)].map((zone,i)=>{
+  const card=document.createElement('article'),select=document.createElement('select'),time=document.createElement('time'),date=document.createElement('small')
+  select.setAttribute('aria-label','Time zone '+(i+1))
+  for(const name of locations)select.add(new Option(name.replaceAll('_',' '),name))
+  select.value=zone;select.onchange=draw
+  card.append(select,time,date);document.querySelector('#zones').append(card)
+  return {select,card,time,date}
+})
+function draw(){
+ const n=Number(offset.value),d=new Date(Date.now()+n*60000)
+ document.querySelector('#label').textContent=n===0?'Now':Math.abs(n)/60+' hours '+(n<0?'earlier':'later')
+ for(const {card,select,time,date} of clocks){
+   const timeZone=select.value
+   time.textContent=d.toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'})
+   time.dateTime=d.toISOString()
+   date.textContent=d.toLocaleDateString('en-GB',{timeZone,weekday:'short',day:'numeric',month:'short',timeZoneName:'shortOffset'})
+   const hour=parseInt(time.textContent,10)
+   card.classList.toggle('night',hour>=19||hour<7)
+ }
+}
+offset.oninput=draw;document.querySelector('#reset').onclick=()=>{offset.value=0;draw()}
+draw();setInterval(draw,10000)
+</script></body></html>

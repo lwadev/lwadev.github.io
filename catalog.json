@@ -1,0 +1,11 @@
+---
+layout: null
+---
+[
+{% for item in site.static_files %}
+{% assign parent = item.path | split: "/" %}
+{% if parent[1] == "work" and parent.size == 4 and parent[3] == "index.html" %}
+  {{ item.path | jsonify }},
+{% endif %}
+{% endfor %}
+null]
